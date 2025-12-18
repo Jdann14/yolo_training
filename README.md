@@ -45,8 +45,6 @@ pip install -r requirements.txt
 2) Add Roboflow credentials
 Copy the example env file and fill it in:
 
-bash
-Copy code
 cp .env.example .env
 Edit .env and set:
 
@@ -124,14 +122,10 @@ artifacts/crowdcount_yolo11s_overhead.pt
 Using the model in the main CrowdCount project
 Copy the exported .pt into your CrowdCount repo (example):
 
-bash
-Copy code
 cp artifacts/crowdcount_yolo11s_overhead.pt \
   /Users/joshdannunzio/CrowdCount/models/
 Then update CrowdCount to load it:
 
-python
-Copy code
 from ultralytics import YOLO
 model = YOLO("models/crowdcount_yolo11s_overhead.pt")
 After swapping weights:
@@ -158,8 +152,6 @@ Some exports use valid/, some use val/. This repo tries to handle both, but keep
 If you’re on a Mac with Apple Silicon, Ultralytics can run on mps. The scripts try to auto-pick a device.
 
 Quick Commands (copy/paste)
-bash
-Copy code
 # activate venv
 source .venv/bin/activate
 
