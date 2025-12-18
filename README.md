@@ -36,8 +36,7 @@ Copy code
 ### 1) Create a virtual environment
 From inside this repo:
 
-```bash
-cd /Users/joshdannunzio/CrowdCount/yolo_training
+cd ./yolo_training
 
 python -m venv .venv
 source .venv/bin/activate
