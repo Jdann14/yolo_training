@@ -1,0 +1,9 @@
+model: yolo11s.pt
+imgsz: 640
+epochs: 100
+batch: 16
+device: "0"
+project: ./runs
+name: train
+patience: 50
+workers: 8
