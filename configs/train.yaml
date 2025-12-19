@@ -18,7 +18,7 @@ hsv_v: 0.4
 # Geometric - conservative for mixed angles
 degrees: 15.0       # Small rotation only - large rotation breaks angled views
 translate: 0.1
-scale: 0.5          # Zoom variation (camera height/distance)
+scale: 0.65         # Zoom variation - covers up to ~3x scale difference
 shear: 0.0
 perspective: 0.0
 
