@@ -7,3 +7,26 @@ project: ./runs
 name: train
 patience: 50
 workers: 8
+
+# === Augmentations for mixed overhead/angled views ===
+
+# Color augmentations (lighting variation)
+hsv_h: 0.015
+hsv_s: 0.7
+hsv_v: 0.4
+
+# Geometric - conservative for mixed angles
+degrees: 15.0       # Small rotation only - large rotation breaks angled views
+translate: 0.1
+scale: 0.5          # Zoom variation (camera height/distance)
+shear: 0.0
+perspective: 0.0
+
+# Flipping
+flipud: 0.0         # Disabled - vertical flip breaks angled views
+fliplr: 0.5         # Horizontal flip is always safe
+
+# Advanced augmentations
+mosaic: 1.0         # Combines 4 images - good for crowd density variation
+mixup: 0.1          # Helps with occlusion
+copy_paste: 0.1     # Adds more people to scenes
