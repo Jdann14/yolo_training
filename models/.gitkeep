@@ -1,0 +1,2 @@
+# This directory stores trained model weights named after git branches
+# Example: v1.0.0.pt, main.pt, feature-detection.pt

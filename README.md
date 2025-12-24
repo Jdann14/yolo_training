@@ -16,10 +16,12 @@ yolo_training/
 artifacts/ # exported weights + metrics json
 configs/ # training configs (optional)
 data/ # downloaded datasets live here
+models/ # branch-named model weights (tracked in git)
 runs/ # Ultralytics training runs output here
 scripts/
 download_roboflow.py
 verify_dataset.py
+save_model.sh
 src/
 train.py
 evaluate.py
@@ -115,9 +117,32 @@ Copy your best weights into artifacts/ with a clean name:
 python src/export.py \
   --weights runs/train/weights/best.pt \
   --out-name crowdcount_yolo11s_overhead.pt
-You’ll get:
+You'll get:
 
 artifacts/crowdcount_yolo11s_overhead.pt
+
+Step 6: Save model weights to Git (by branch name)
+To version your trained models in Git, use the save_model.sh script. It copies `best.pt` to `models/<branch-name>.pt`, which is tracked by Git (other `.pt` files are ignored).
+
+```bash
+# Auto-finds best.pt and saves as models/<current-branch>.pt
+./scripts/save_model.sh
+
+# Or specify the path explicitly
+./scripts/save_model.sh runs/train/weights/best.pt
+```
+
+Example: if you're on branch `v1.0.0`, this creates `models/v1.0.0.pt`.
+
+Then commit and push:
+```bash
+git add models/v1.0.0.pt
+git commit -m "Add trained model for v1.0.0"
+git push
+```
+
+This lets you track which model weights correspond to which training run/branch.
+
 Using the model in the main CrowdCount project
 Copy the exported .pt into your CrowdCount repo (example):
 
@@ -168,6 +193,10 @@ python src/evaluate.py --data /path/to/data.yaml --weights runs/train/weights/be
 
 # export
 python src/export.py --weights runs/train/weights/best.pt --out-name crowdcount_yolo11s_overhead.pt
+
+# save model to git (named after current branch)
+./scripts/save_model.sh
+git add models/*.pt && git commit -m "Add trained model" && git push
 Notes / TODO
 Add a script to run inference on a folder of “real doorway clips” for quick visual checks.
 
