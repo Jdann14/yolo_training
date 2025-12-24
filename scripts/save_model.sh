@@ -13,7 +13,7 @@ REPO_ROOT="$(dirname "$SCRIPT_DIR")"
 MODELS_DIR="$REPO_ROOT/models"
 
 # Get current git branch name (sanitized for filename)
-BRANCH_NAME=$(git -C "$REPO_ROOT" rev-parse --abbrev-ref HEAD | tr '/' '-')
+BRANCH_NAME=$(git -C "$REPO_ROOT" rev-parse --abbrev-ref HEAD | tr '/.' '-_')
 
 if [[ -z "$BRANCH_NAME" ]]; then
     echo "Error: Could not determine git branch name"
