@@ -132,11 +132,11 @@ To version your trained models in Git, use the save_model.sh script. It copies `
 ./scripts/save_model.sh runs/train/weights/best.pt
 ```
 
-Example: if you're on branch `v1.0.0`, this creates `models/v1.0.0.pt`.
+Example: if you're on branch `v1.0.0`, this creates `models/v1_0_0.pt` (dots are replaced with underscores).
 
 Then commit and push:
 ```bash
-git add models/v1.0.0.pt
+git add models/v1_0_0.pt
 git commit -m "Add trained model for v1.0.0"
 git push
 ```
