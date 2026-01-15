@@ -11,10 +11,10 @@ This repo is a small, repeatable pipeline to:
 ---
 
 ## Branch naming convention
-v_x_0_0
+vX.0.0
 the first slot is dedicated to the dataset version 2 is built off 1
-v_0_x_
-the second slot is the model version (0 is a 11s model, 1 is a 11n model, 2 is a 26n model)
+v0.X.0
+the second slot is the model version (0 is a 11s model, 1 is a 11n model, 2 is a 26n model, 3 is a 26s model)
 
 
 ## Repo Structure
