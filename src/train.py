@@ -12,9 +12,9 @@ from utils.logging import setup_logger
 from utils.paths import get_artifacts_dir
 
 def parse_args():
-    p = argparse.ArgumentParser(description="Train YOLO11/Ultralytics model on a dataset.")
+    p = argparse.ArgumentParser(description="Train YOLO26/Ultralytics model on a dataset.")
     p.add_argument("--data", type=Path, required=True, help="Path to data.yaml")
-    p.add_argument("--model", type=str, default="yolo11s.pt")
+    p.add_argument("--model", type=str, default="yolo26s.pt")
     p.add_argument("--imgsz", type=int, default=640)
     p.add_argument("--epochs", type=int, default=100)
     p.add_argument("--batch", type=int, default=16)

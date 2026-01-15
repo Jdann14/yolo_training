@@ -1,4 +1,4 @@
-model: yolo11s.pt
+model: yolo26s.pt
 imgsz: 640
 epochs: 100
 batch: 16

@@ -4,7 +4,7 @@ This repo is a small, repeatable pipeline to:
 
 1. Download a Roboflow dataset (YOLO/Ultralytics format)
 2. Verify the dataset is valid (images + labels match, label files are sane)
-3. Train an Ultralytics YOLO model (ex: YOLO11s)
+3. Train an Ultralytics YOLO model (ex: YOLO26s)
 4. Evaluate the trained weights
 5. Export weights to use inside the main **CrowdCount** project (overhead doorway counter)
 
@@ -77,11 +77,11 @@ python scripts/verify_dataset.py --data /full/path/to/data.yaml -v
 If it fails, fix your dataset in Roboflow (or re-export) before training.
 
 Step 3: Train a YOLO model
-Train YOLO11s (or any Ultralytics model) on your Roboflow dataset:
+Train YOLO26s (or any Ultralytics model) on your Roboflow dataset:
 
 python src/train.py \
   --data /full/path/to/data.yaml \
-  --model yolo11s.pt \
+  --model yolo26s.pt \
   --epochs 100 \
   --imgsz 640 \
   --batch 16
@@ -116,10 +116,10 @@ Copy your best weights into artifacts/ with a clean name:
 
 python src/export.py \
   --weights runs/train/weights/best.pt \
-  --out-name crowdcount_yolo11s_overhead.pt
+  --out-name crowdcount_yolo26s_overhead.pt
 You'll get:
 
-artifacts/crowdcount_yolo11s_overhead.pt
+artifacts/crowdcount_yolo26s_overhead.pt
 
 Step 6: Save model weights to Git (by branch name)
 To version your trained models in Git, use the save_model.sh script. It copies `best.pt` to `models/<branch-name>.pt`, which is tracked by Git (other `.pt` files are ignored).
@@ -146,12 +146,12 @@ This lets you track which model weights correspond to which training run/branch.
 Using the model in the main CrowdCount project
 Copy the exported .pt into your CrowdCount repo (example):
 
-cp artifacts/crowdcount_yolo11s_overhead.pt \
+cp artifacts/crowdcount_yolo26s_overhead.pt \
   /Users/joshdannunzio/CrowdCount/models/
 Then update CrowdCount to load it:
 
 from ultralytics import YOLO
-model = YOLO("models/crowdcount_yolo11s_overhead.pt")
+model = YOLO("models/crowdcount_yolo26s_overhead.pt")
 After swapping weights:
 
 sanity check detection quality
@@ -186,13 +186,13 @@ python scripts/download_roboflow.py
 python scripts/verify_dataset.py --data /path/to/data.yaml -v
 
 # train
-python src/train.py --data /path/to/data.yaml --model yolo11s.pt --epochs 100 --imgsz 640 --batch 16
+python src/train.py --data /path/to/data.yaml --model yolo26s.pt --epochs 100 --imgsz 640 --batch 16
 
 # eval
 python src/evaluate.py --data /path/to/data.yaml --weights runs/train/weights/best.pt --split val
 
 # export
-python src/export.py --weights runs/train/weights/best.pt --out-name crowdcount_yolo11s_overhead.pt
+python src/export.py --weights runs/train/weights/best.pt --out-name crowdcount_yolo26s_overhead.pt
 
 # save model to git (named after current branch)
 ./scripts/save_model.sh
