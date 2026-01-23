@@ -13,7 +13,7 @@ workers: 8
 # Color augmentations (lighting variation)
 hsv_h: 0.015
 hsv_s: 0.7
-hsv_v: 0.4
+hsv_v: 0.6        # Increased from 0.4 for better low-light robustness
 
 # Geometric - conservative for mixed angles
 degrees: 15.0       # Small rotation only - large rotation breaks angled views
@@ -30,3 +30,4 @@ fliplr: 0.5         # Horizontal flip is always safe
 mosaic: 1.0         # Combines 4 images - good for crowd density variation
 mixup: 0.1          # Helps with occlusion
 copy_paste: 0.1     # Adds more people to scenes
+erasing: 0.3        # Random erasing for noise robustness in dark scenes
