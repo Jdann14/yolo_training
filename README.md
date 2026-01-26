@@ -12,7 +12,7 @@ This repo is a small, repeatable pipeline to:
 
 ## Branch naming convention
 vX.0.0  
-the first slot is dedicated to the dataset version 2 is built off 1  or for major dataset/logic changes (there will be large differences between 1 -> 2, 2 -> 3, etc.  
+the first slot is dedicated to the dataset version 2 is built off 1  or for major dataset/logic changes (there will be large differences between 1 -> 2, 2 -> 3, etc.)
 v0.X.0  
 the second slot is the model version (0 is a 11s model, 1 is a 11n model, 2 is a 26n model, 3 is a 26s model)  
 v0.0.X  
