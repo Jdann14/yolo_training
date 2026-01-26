@@ -2,16 +2,24 @@
 """Apply CLAHE to dark training images to match inference preprocessing."""
 
 import argparse
+import logging
 import sys
 from pathlib import Path
 
 import cv2
 import numpy as np
 
-sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
-from utils.logging import setup_logger
-from utils.paths import get_data_dir
+def setup_logger(name: str) -> logging.Logger:
+    """Set up a simple logger."""
+    logger = logging.getLogger(name)
+    logger.setLevel(logging.INFO)
+    handler = logging.StreamHandler(sys.stdout)
+    handler.setFormatter(
+        logging.Formatter("%(asctime)s | %(levelname)-8s | %(message)s", datefmt="%Y-%m-%d %H:%M:%S")
+    )
+    logger.addHandler(handler)
+    return logger
 
 
 def parse_args():
