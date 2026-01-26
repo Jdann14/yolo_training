@@ -16,7 +16,7 @@ the first slot is dedicated to the dataset version 2 is built off 1
 v0.X.0  
 the second slot is the model version (0 is a 11s model, 1 is a 11n model, 2 is a 26n model, 3 is a 26s model)  
 v0.0.X  
-third slot has not been allocated yet  
+third slot will be for minor changes in training data and training pipeline changes  
 
 
 ## Repo Structure
