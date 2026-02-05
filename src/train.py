@@ -9,22 +9,25 @@ import torch
 from ultralytics import YOLO
 
 from utils.logging import setup_logger
-from utils.paths import get_artifacts_dir
+from utils.paths import get_artifacts_dir, get_project_root
+from utils.config import load_config, merge_configs
 
 def parse_args():
-    p = argparse.ArgumentParser(description="Train YOLO26/Ultralytics model on a dataset.")
+    p = argparse.ArgumentParser(description="Train YOLO model on a dataset.")
     p.add_argument("--data", type=Path, required=True, help="Path to data.yaml")
-    p.add_argument("--model", type=str, default="yolo26s.pt")
-    p.add_argument("--imgsz", type=int, default=640)
-    p.add_argument("--epochs", type=int, default=100)
-    p.add_argument("--batch", type=int, default=16)
+    p.add_argument("--cfg", type=Path, default=None,
+                   help="Path to train.yaml config (default: configs/train.yaml)")
+    p.add_argument("--model", type=str, default=None)
+    p.add_argument("--imgsz", type=int, default=None)
+    p.add_argument("--epochs", type=int, default=None)
+    p.add_argument("--batch", type=int, default=None)
     p.add_argument("--device", type=str, default=None, help="0 / cpu / mps")
-    p.add_argument("--project", type=str, default="./runs")
-    p.add_argument("--name", type=str, default="train")
+    p.add_argument("--project", type=str, default=None)
+    p.add_argument("--name", type=str, default=None)
     p.add_argument("--freeze-backbone", action="store_true")
     p.add_argument("--resume", action="store_true")
-    p.add_argument("--patience", type=int, default=50)
-    p.add_argument("--workers", type=int, default=8)
+    p.add_argument("--patience", type=int, default=None)
+    p.add_argument("--workers", type=int, default=None)
     return p.parse_args()
 
 def pick_device(requested: str | None) -> str:
@@ -44,41 +47,68 @@ def main():
         log.error(f"data.yaml not found: {args.data}")
         return 1
 
-    args.device = pick_device(args.device)
-    log.info(f"Device: {args.device}")
-    log.info(f"Model: {args.model}")
+    # --- Load config from YAML ---
+    cfg_path = args.cfg
+    if cfg_path is None:
+        cfg_path = get_project_root() / "configs" / "train.yaml"
 
-    model = YOLO(args.model)
+    if cfg_path.exists():
+        log.info(f"Loading config from: {cfg_path}")
+        cfg = load_config(cfg_path)
+    else:
+        log.warning(f"Config file not found: {cfg_path} — using defaults")
+        cfg = {}
 
-    train_args = dict(
-        data=str(args.data.resolve()),
-        imgsz=args.imgsz,
-        epochs=args.epochs,
-        batch=args.batch,
-        device=args.device,
-        project=args.project,
-        name=args.name,
-        patience=args.patience,
-        workers=args.workers,
-        exist_ok=True,
-        pretrained=True,
-        verbose=True,
-    )
+    # --- Build CLI overrides (only non-None values) ---
+    cli_overrides = {}
+    for key in ["model", "imgsz", "epochs", "batch", "device", "project",
+                 "name", "patience", "workers"]:
+        val = getattr(args, key, None)
+        if val is not None:
+            cli_overrides[key] = val
 
+    # Merge: YAML base ← CLI overrides
+    train_cfg = merge_configs(cfg, cli_overrides)
+
+    # --- Resolve device ---
+    train_cfg["device"] = pick_device(train_cfg.get("device"))
+    log.info(f"Device: {train_cfg['device']}")
+
+    # --- Extract model path (not passed to model.train()) ---
+    model_path = train_cfg.pop("model", "yolo11s.pt")
+    log.info(f"Model: {model_path}")
+
+    # --- Ensure required field ---
+    train_cfg["data"] = str(args.data.resolve())
+    train_cfg["exist_ok"] = True
+    train_cfg["pretrained"] = True
+    train_cfg["verbose"] = True
+
+    # --- Freeze backbone ---
     if args.freeze_backbone:
-        train_args["freeze"] = 10  # simple default
-        log.info("Freezing first 10 layers (rough backbone freeze).")
+        train_cfg["freeze"] = 10
+        log.info("Freezing first 10 layers (backbone freeze).")
 
+    # --- Resume ---
     if args.resume:
-        train_args["resume"] = True
+        train_cfg["resume"] = True
+
+    # --- Log all training parameters ---
+    log.info("=" * 60)
+    log.info("Training parameters:")
+    for k, v in sorted(train_cfg.items()):
+        log.info(f"  {k}: {v}")
+    log.info("=" * 60)
+
+    model = YOLO(model_path)
 
     log.info("Starting training...")
-    results = model.train(**train_args)
+    results = model.train(**train_cfg)
 
-    run_dir = Path(args.project)
-    # Ultralytics usually creates runs/<name>, or runs/<nameX>
-    # We'll search for the newest matching folder that has weights/best.pt
-    candidates = sorted(run_dir.glob(f"{args.name}*"), key=lambda p: p.stat().st_mtime, reverse=True)
+    project_dir = train_cfg.get("project", "./runs")
+    name = train_cfg.get("name", "train")
+    run_dir = Path(project_dir)
+    candidates = sorted(run_dir.glob(f"{name}*"), key=lambda p: p.stat().st_mtime, reverse=True)
     best_pt = None
     best_run = None
     for c in candidates:
@@ -99,7 +129,10 @@ def main():
         "timestamp": datetime.now().isoformat(),
         "run_dir": str(best_run.resolve()),
         "best_pt": str(best_pt.resolve()),
-        "args": vars(args),
+        "model": model_path,
+        "config": str(cfg_path),
+        "args": {k: str(v) if isinstance(v, Path) else v
+                 for k, v in train_cfg.items()},
     }
     out = artifacts / "training_summary.json"
     out.write_text(json.dumps(summary, indent=2))

@@ -1,33 +1,44 @@
-model: yolo11n.pt
+model: yolo11s.pt
 imgsz: 640
-epochs: 100
+epochs: 150
 batch: 16
 device: "0"
 project: ./runs
 name: train
-patience: 50
+patience: 30
 workers: 8
+
+# === Optimizer & LR ===
+optimizer: AdamW
+lr0: 0.001
+lrf: 0.01
+cos_lr: true
+weight_decay: 0.0005
+
+# === Loss weights ===
+cls: 1.0               # Up from default 0.5 — penalizes FPs harder for single-class
 
 # === Augmentations for mixed overhead/angled views ===
 
 # Color augmentations (lighting variation)
 hsv_h: 0.015
 hsv_s: 0.7
-hsv_v: 0.6        # Increased from 0.4 for better low-light robustness
+hsv_v: 0.6             # Increased from 0.4 for better low-light robustness
 
 # Geometric - conservative for mixed angles
-degrees: 15.0       # Small rotation only - large rotation breaks angled views
-translate: 0.1
-scale: 0.35         # Reduced - training data now matches target camera angle
+degrees: 15.0           # Small rotation only - large rotation breaks angled views
+translate: 0.15         # Up from 0.1 — people appear at various positions in doorway
+scale: 0.35             # Reduced - training data now matches target camera angle
 shear: 0.0
-perspective: 0.0
+perspective: 0.0005     # Tiny perspective warp for overhead camera distortion
 
 # Flipping
-flipud: 0.0         # Disabled - vertical flip breaks angled views
-fliplr: 0.5         # Horizontal flip is always safe
+flipud: 0.0             # Disabled - vertical flip breaks angled views
+fliplr: 0.5             # Horizontal flip is always safe
 
 # Advanced augmentations
-mosaic: 1.0         # Combines 4 images - good for crowd density variation
-mixup: 0.1          # Helps with occlusion
-copy_paste: 0.1     # Adds more people to scenes
-erasing: 0.3        # Random erasing for noise robustness in dark scenes
+mosaic: 0.85            # 15% of batches see natural single images
+close_mosaic: 15        # Disable mosaic for final 15 epochs — fine-tune on realistic scenes
+mixup: 0.1              # Helps with occlusion
+copy_paste: 0.1         # Adds more people to scenes
+erasing: 0.4            # Force recognition from partial features, reduces single-cue FPs
