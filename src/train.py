@@ -5,6 +5,7 @@ from pathlib import Path
 from datetime import datetime
 import json
 
+import albumentations as A
 import torch
 from ultralytics import YOLO
 
@@ -83,6 +84,11 @@ def main():
     train_cfg["exist_ok"] = True
     train_cfg["pretrained"] = True
     train_cfg["verbose"] = True
+
+    # --- Albumentations augmentations ---
+    train_cfg["augmentations"] = [
+        A.MotionBlur(blur_limit=(3, 7), p=0.15),
+    ]
 
     # --- Freeze backbone ---
     if args.freeze_backbone:
