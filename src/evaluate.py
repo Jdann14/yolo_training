@@ -9,6 +9,7 @@ import numpy as np
 import torch
 from ultralytics import YOLO
 
+from utils.box_filter import filter_box
 from utils.logging import setup_logger
 from utils.paths import get_artifacts_dir
 
@@ -30,6 +31,12 @@ def parse_args():
                    help="Save annotated images for N worst images by FP+FN count")
     p.add_argument("--half", action="store_true",
                    help="Use FP16 half-precision inference (matches production)")
+    p.add_argument("--min-box", type=int, default=20,
+                   help="Minimum box dimension in pixels (filter noise)")
+    p.add_argument("--max-box-frac", type=float, default=0.6,
+                   help="Maximum box fraction of frame (filter huge false detections)")
+    p.add_argument("--max-aspect", type=float, default=4.0,
+                   help="Maximum aspect ratio w/h or h/w (filter elongated noise)")
     return p.parse_args()
 
 
@@ -227,8 +234,9 @@ def main():
             for box in result.boxes:
                 xyxy = box.xyxy[0].cpu().numpy().tolist()
                 conf = float(box.conf[0].cpu())
-                pred_boxes.append(xyxy)
-                pred_confs.append(conf)
+                if filter_box(xyxy, w, h, args.min_box, args.max_box_frac, args.max_aspect):
+                    pred_boxes.append(xyxy)
+                    pred_confs.append(conf)
 
         # Match
         tp_pred, fp_pred, fn_gt = match_predictions(pred_boxes, gt_boxes, args.iou_thresh)
@@ -286,8 +294,11 @@ def main():
         pred_boxes, pred_confs = [], []
         if result.boxes is not None and len(result.boxes):
             for box in result.boxes:
-                pred_boxes.append(box.xyxy[0].cpu().numpy().tolist())
-                pred_confs.append(float(box.conf[0].cpu()))
+                xyxy = box.xyxy[0].cpu().numpy().tolist()
+                conf = float(box.conf[0].cpu())
+                if filter_box(xyxy, w, h, args.min_box, args.max_box_frac, args.max_aspect):
+                    pred_boxes.append(xyxy)
+                    pred_confs.append(conf)
 
         tp_pred, fp_pred, fn_gt = match_predictions(pred_boxes, gt_boxes, args.iou_thresh)
         vis = draw_analysis(img, pred_boxes, pred_confs, gt_boxes, tp_pred, fp_pred, fn_gt)

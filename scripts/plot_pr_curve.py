@@ -17,6 +17,9 @@ import torch
 import yaml
 from ultralytics import YOLO
 
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
+from utils.box_filter import filter_box
+
 
 IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".bmp", ".webp"}
 
@@ -32,6 +35,14 @@ def parse_args():
                    help="IoU threshold for matching preds to GT (default: 0.5)")
     p.add_argument("--output-dir", type=Path, default=None,
                    help="Directory to save outputs (default: artifacts/)")
+    p.add_argument("--half", action="store_true",
+                   help="Use FP16 half-precision inference (matches production)")
+    p.add_argument("--min-box", type=int, default=20,
+                   help="Minimum box dimension in pixels (filter noise)")
+    p.add_argument("--max-box-frac", type=float, default=0.6,
+                   help="Maximum box fraction of frame (filter huge false detections)")
+    p.add_argument("--max-aspect", type=float, default=4.0,
+                   help="Maximum aspect ratio w/h or h/w (filter elongated noise)")
     return p.parse_args()
 
 
@@ -169,7 +180,8 @@ def main() -> int:
 
         # Predictions at very low threshold
         results = model.predict(str(img_path), conf=0.01, iou=0.7,
-                                imgsz=args.imgsz, device=device, verbose=False)
+                                imgsz=args.imgsz, device=device, half=args.half,
+                                verbose=False)
         result = results[0]
 
         dets = []
@@ -177,7 +189,8 @@ def main() -> int:
             for box in result.boxes:
                 xyxy = box.xyxy[0].cpu().numpy().tolist()
                 conf = float(box.conf[0].cpu())
-                dets.append((xyxy, conf))
+                if filter_box(xyxy, w, h, args.min_box, args.max_box_frac, args.max_aspect):
+                    dets.append((xyxy, conf))
         all_detections.append(dets)
 
         if (i + 1) % 50 == 0 or (i + 1) == len(image_files):

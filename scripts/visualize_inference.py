@@ -10,6 +10,9 @@ import cv2
 import torch
 from ultralytics import YOLO
 
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
+from utils.box_filter import filter_box as _shared_filter_box
+
 
 IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".bmp", ".webp"}
 
@@ -29,6 +32,8 @@ def parse_args():
                    help="Maximum box fraction of frame (filter huge false detections)")
     p.add_argument("--max-aspect", type=float, default=4.0,
                    help="Maximum aspect ratio w/h or h/w (filter elongated noise)")
+    p.add_argument("--half", action="store_true",
+                   help="Use FP16 half-precision inference (matches production)")
     return p.parse_args()
 
 
@@ -43,19 +48,8 @@ def pick_device(requested):
 
 
 def filter_box(xyxy, img_w, img_h, min_box, max_box_frac, max_aspect):
-    """Return True if the box passes post-processing filters."""
-    x1, y1, x2, y2 = xyxy
-    bw = x2 - x1
-    bh = y2 - y1
-
-    if bw < min_box or bh < min_box:
-        return False
-    if bw > img_w * max_box_frac or bh > img_h * max_box_frac:
-        return False
-    aspect = bw / bh if bh > 0 else 999
-    if aspect > max_aspect or aspect < (1.0 / max_aspect):
-        return False
-    return True
+    """Delegate to shared box filter utility."""
+    return _shared_filter_box(xyxy, img_w, img_h, min_box, max_box_frac, max_aspect)
 
 
 def main() -> int:
@@ -91,7 +85,8 @@ def main() -> int:
         h, w = img.shape[:2]
 
         results = model.predict(str(img_path), conf=args.conf, iou=args.iou,
-                                imgsz=args.imgsz, device=device, verbose=False)
+                                imgsz=args.imgsz, device=device, half=args.half,
+                                verbose=False)
         result = results[0]
 
         detections = []

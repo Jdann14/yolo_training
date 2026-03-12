@@ -39,6 +39,6 @@ fliplr: 0.5             # Horizontal flip is always safe
 # Advanced augmentations
 mosaic: 0.7              # 30% of batches see real single images — reduces domain gap
 close_mosaic: 15        # Disable mosaic for final 15 epochs — fine-tune on realistic scenes
-mixup: 0.1              # Helps with occlusion
+mixup: 0.3              # Blends images to simulate occlusion — reduces FNs on partially visible people
 copy_paste: 0.0          # Disabled — brightness-seam artifacts contribute to dark-edge FPs
 erasing: 0.0             # Disabled — partial-feature learning directly causes FPs on stumps/shadows
