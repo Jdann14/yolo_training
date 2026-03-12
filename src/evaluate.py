@@ -28,6 +28,8 @@ def parse_args():
                    help="Save cropped images of false positive detections")
     p.add_argument("--save-worst", type=int, default=20,
                    help="Save annotated images for N worst images by FP+FN count")
+    p.add_argument("--half", action="store_true",
+                   help="Use FP16 half-precision inference (matches production)")
     return p.parse_args()
 
 
@@ -160,8 +162,9 @@ def main():
     model = YOLO(str(args.weights))
 
     # --- Standard Ultralytics validation (mAP metrics) ---
-    log.info(f"Evaluating split={args.split} imgsz={args.imgsz} device={device}")
-    m = model.val(data=str(args.data), split=args.split, imgsz=args.imgsz, device=device, verbose=True)
+    log.info(f"Evaluating split={args.split} imgsz={args.imgsz} device={device} half={args.half}")
+    m = model.val(data=str(args.data), split=args.split, imgsz=args.imgsz, device=device,
+                  half=args.half, verbose=True)
 
     metrics = {
         "mAP50": float(getattr(m.box, "map50", 0.0)) if hasattr(m, "box") else None,
@@ -215,7 +218,7 @@ def main():
 
         # Run inference
         results = model.predict(str(img_path), conf=args.conf, iou=0.5,
-                                imgsz=args.imgsz, device=device, verbose=False)
+                                imgsz=args.imgsz, device=device, half=args.half, verbose=False)
         result = results[0]
 
         pred_boxes = []
@@ -278,7 +281,7 @@ def main():
         gt_boxes = load_gt_labels(label_path, w, h)
 
         results = model.predict(str(img_path), conf=args.conf, iou=0.5,
-                                imgsz=args.imgsz, device=device, verbose=False)
+                                imgsz=args.imgsz, device=device, half=args.half, verbose=False)
         result = results[0]
         pred_boxes, pred_confs = [], []
         if result.boxes is not None and len(result.boxes):

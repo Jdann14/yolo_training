@@ -1,6 +1,6 @@
 model: yolo11s.pt
-imgsz: 640
-epochs: 150
+imgsz: 480
+epochs: 200
 batch: 16
 device: "0"
 project: ./runs
@@ -28,7 +28,7 @@ hsv_v: 0.3              # Halved — indoor cameras have stable lighting, stops 
 # Geometric - conservative for mixed angles
 degrees: 5.0             # Minimal rotation — fixed camera, just covers minor mounting variation
 translate: 0.15         # Up from 0.1 — people appear at various positions in doorway
-scale: 0.15              # Tight range (0.85x–1.15x) — fixed camera geometry, consistent person sizes
+scale: 0.25              # Wider multi-scale range around 480px (~360-600px) — matches production INFERENCE_IMGSZ
 shear: 0.0
 perspective: 0.0005     # Tiny perspective warp for overhead camera distortion
 

@@ -5,7 +5,6 @@ from pathlib import Path
 from datetime import datetime
 import json
 
-import albumentations as A
 import torch
 from ultralytics import YOLO
 
@@ -85,11 +84,6 @@ def main():
     train_cfg["pretrained"] = True
     train_cfg["verbose"] = True
 
-    # --- Albumentations augmentations ---
-    train_cfg["augmentations"] = [
-        A.MotionBlur(blur_limit=(3, 7), p=0.15),
-    ]
-
     # --- Freeze backbone ---
     if args.freeze_backbone:
         train_cfg["freeze"] = 10
@@ -98,6 +92,16 @@ def main():
     # --- Resume ---
     if args.resume:
         train_cfg["resume"] = True
+
+    # --- CLAHE augmentation via Albumentations (matches production doorway_config) ---
+    try:
+        import albumentations as A
+        train_cfg["augmentations"] = [
+            A.CLAHE(clip_limit=2.0, tile_grid_size=(8, 8), p=0.3),
+        ]
+        log.info("CLAHE augmentation enabled (clip_limit=2.0, tile_grid_size=8x8, p=0.3)")
+    except ImportError:
+        log.warning("albumentations not installed — CLAHE augmentation will be skipped")
 
     # --- Log all training parameters ---
     log.info("=" * 60)
