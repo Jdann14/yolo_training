@@ -5,6 +5,7 @@ from pathlib import Path
 from datetime import datetime
 import json
 
+import cv2
 import torch
 from ultralytics import YOLO
 
@@ -94,12 +95,45 @@ def main():
         train_cfg["resume"] = True
 
     # --- CLAHE augmentation via Albumentations (matches production doorway_config) ---
+    # Production counter-server engages CLAHE only when mean brightness < 60.
+    # We replicate that here so the model trains on CLAHE-enhanced images only
+    # for the same low-light conditions it will see in production.
     try:
         import albumentations as A
+        import numpy as np
+
+        class BrightnessCLAHE(A.ImageOnlyTransform):
+            """Apply CLAHE only when mean brightness is below a threshold."""
+
+            def __init__(self, clip_limit=2.0, tile_grid_size=(8, 8),
+                         brightness_threshold=60, always_apply=False, p=1.0):
+                super().__init__(always_apply=always_apply, p=p)
+                self.clip_limit = clip_limit
+                self.tile_grid_size = tile_grid_size
+                self.brightness_threshold = brightness_threshold
+
+            def apply(self, img, **params):
+                gray = cv2.cvtColor(img, cv2.COLOR_RGB2GRAY)
+                if np.mean(gray) >= self.brightness_threshold:
+                    return img
+                lab = cv2.cvtColor(img, cv2.COLOR_RGB2LAB)
+                l, a, b = cv2.split(lab)
+                clahe = cv2.createCLAHE(
+                    clipLimit=self.clip_limit,
+                    tileGridSize=self.tile_grid_size,
+                )
+                l = clahe.apply(l)
+                return cv2.cvtColor(cv2.merge([l, a, b]), cv2.COLOR_LAB2RGB)
+
+            def get_transform_init_args_names(self):
+                return ("clip_limit", "tile_grid_size", "brightness_threshold")
+
         train_cfg["augmentations"] = [
-            A.CLAHE(clip_limit=2.0, tile_grid_size=(8, 8), p=0.3),
+            BrightnessCLAHE(clip_limit=2.0, tile_grid_size=(8, 8),
+                            brightness_threshold=60, p=1.0),
         ]
-        log.info("CLAHE augmentation enabled (clip_limit=2.0, tile_grid_size=8x8, p=0.3)")
+        log.info("CLAHE augmentation enabled (brightness-conditional, threshold=60, "
+                 "clip_limit=2.0, tile_grid_size=8x8)")
     except ImportError:
         log.warning("albumentations not installed — CLAHE augmentation will be skipped")
 
