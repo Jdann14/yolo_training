@@ -8,7 +8,7 @@ Training and evaluation pipeline for the person detector behind **CrowdCount**, 
 
 ## Results
 
-Current model: **v6.0.0 (YOLO11s, 480 px)**, evaluated on a held-out validation set of **439 images with 1,061 annotated people**.
+Current model: **v6.0.0 (YOLO11s)**, trained and evaluated at **480 px** (the production inference resolution) on a held-out validation set of **439 images with 1,061 annotated people**.
 
 | Metric | Value |
 |---|---|
@@ -89,14 +89,14 @@ Training branches were named `vD.M.P` through v3 and `train/v<D>[_<P>]-<model>` 
 
 Metrics below are from each version's own validation split. **The validation sets differ between versions** and grew harder over time (more dim scenes and more production-camera images), so a lower number in a later row does not mean a worse model.
 
-| Version | Model | Img size | Train / val images | mAP@0.5 | mAP@0.5:0.95 | Precision | Recall | F1-opt conf | Notes |
+| Version | Model | Train img size | Train / val images | mAP@0.5 | mAP@0.5:0.95 | Precision | Recall | F1-opt conf | Notes |
 |---|---|---|---|---|---|---|---|---|---|
-| v1.0.0 | — | 640 | — | — | — | — | — | — | Pipeline setup and model-versioning workflow; no trained weights |
+| v1.0.0 | — | — | — | — | — | — | — | — | Pipeline setup and model-versioning workflow; no trained weights |
 | v2.0.0 | YOLO11s | 640 | 1,162 / 53 | 0.915¹ | 0.687¹ | 0.872¹ | 0.852¹ | — | First full Roboflow dataset |
 | v2.1.0 | YOLO11n | 640 | n/r | n/r | n/r | n/r | n/r | — | |
 | v2.2.0 | YOLO26n | 640 | n/r | n/r | n/r | n/r | n/r | — | First YOLO26 run |
 | v2.3.0 | YOLO26s | 640 | n/r | n/r | n/r | n/r | n/r | — | |
-| v3.0.0 | YOLO11s | 640 | n/r | n/r | n/r | n/r | n/r | — | v3 dataset (v2 plus hard negatives) |
+| v3.0.0 | YOLO11s | 640 | n/r | n/r | n/r | n/r | n/r | — | v3 dataset: v2 plus hard negatives³ |
 | v3.1.0 | YOLO11n | 640 | n/r | n/r | n/r | n/r | n/r | — | |
 | v3.1.1 | YOLO11n | 640 | n/r | n/r | n/r | n/r | n/r | — | |
 | v3.3.0 | YOLO26s | 640 | n/r | n/r | n/r | n/r | n/r | — | |
@@ -104,12 +104,13 @@ Metrics below are from each version's own validation split. **The validation set
 | v4.0.1 | YOLO11s | 640 | 1,501 / 201 | 0.985 | 0.855 | 0.948 | 0.952 | 0.39 | Reduced augmentation; re-split data |
 | v4.0.2 | YOLO11s | 640 | 1,605 / 201 | 0.981 | 0.864 | 0.941 | 0.937 | 0.63 | More hard negatives (12.6% empty) |
 | v5.0.0 | YOLO11s | 640 | 1,938 / 274 | 0.981 | 0.866 | 0.955 | 0.949 | 0.53 | v5 dataset |
-| v5.0.1 | YOLO11s | 640 | 1,890 / 322² | 0.981 | 0.844 | 0.964 | 0.939 | 0.50 | Validation split rebuilt from production-camera images; motion blur |
-| **v6.0.0** | **YOLO11s** | **480** | **2,166 / 439** | **0.944** | **0.746** | **0.916** | **0.889** | **0.31** | 480 px to match production, brightness-conditional CLAHE, shared box filter, 200 epochs |
+| v5.0.1 | YOLO11s | 640 | 1,860 / 352² | 0.981 | 0.844 | 0.964 | 0.939 | 0.50 | Validation split rebuilt from production-camera images; motion blur |
+| **v6.0.0** | **YOLO11s** | **480** (eval 480) | **2,166 / 439** | **0.944** | **0.746** | **0.916** | **0.889** | **0.31** | 480 px to match production, brightness-conditional CLAHE, shared box filter, 200 epochs |
 
 n/r = not recorded. These runs predate the evaluation tooling, so no validation metrics were saved.<br>
 ¹ Best epoch from the Ultralytics training log on a 53-image validation split, not from `src/evaluate.py`.<br>
-² `dataset_analysis.json` counts 322 validation images, while the PR-curve run on the same branch evaluated 352.
+² Counts from the evaluation run that produced these metrics (352 validation images, 639 boxes; the training commit also reports 1,860 / 352). The branch's `dataset_analysis.json` reports 1,890 / 322 for the same dataset folder; the source of the discrepancy is unknown.<br>
+³ Inferred from `scripts/create_v3_dataset.py` (merges V2 data with a hard-negatives folder), which was committed after the v3 runs; not recorded with the runs themselves.
 
 Per-version metric files: [`results/`](results/).
 
@@ -209,7 +210,7 @@ model = YOLO("models/crowdcount-v6.pt")
 results = model.predict("frame.jpg", imgsz=480, conf=0.31)
 ```
 
-The checkpoint stores the custom `BrightnessCLAHE` training transform, so `src/` must be importable when it loads. Run from this repo's scripts, or set `PYTHONPATH=src`.
+The released file has training-only metadata (local paths and the stored augmentation pipeline) removed, so it loads with plain `ultralytics`; the weights are unchanged. Checkpoints you train yourself store the custom `BrightnessCLAHE` transform, so load those with `src/` importable: run this repo's scripts, or set `PYTHONPATH=src`.
 
 ---
 
@@ -219,3 +220,9 @@ The checkpoint stores the custom `BrightnessCLAHE` training transform, so `src/`
 - **The validation set is not fully independent.** Validation images come from cameras similar to the training data, so the metrics measure in-distribution performance. Generalization to new buildings, mounting heights or lighting is not quantified here. Per-site or leave-one-site-out splits would measure it directly.
 - **Metrics are not comparable across versions.** Each version used a different, progressively harder validation split. Re-scoring all versions on one frozen test set would turn the version table into a like-for-like comparison.
 - **Next steps:** a frozen cross-version test set, per-site and per-lighting breakdowns, an end-to-end count-accuracy benchmark on labeled crossing video, and latency profiling of FP16 and ONNX exports on the deployment hardware.
+
+---
+
+## License
+
+[GNU AGPL-3.0](LICENSE). This project builds on [Ultralytics YOLO](https://github.com/ultralytics/ultralytics), which is AGPL-3.0 licensed; the released weights are derived from Ultralytics pretrained models.
