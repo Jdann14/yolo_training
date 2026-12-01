@@ -12,6 +12,7 @@ from ultralytics import YOLO
 from utils.logging import setup_logger
 from utils.paths import get_artifacts_dir, get_project_root
 from utils.config import load_config, merge_configs
+from utils.augmentations import BrightnessCLAHE, HAS_ALBUMENTATIONS
 
 def parse_args():
     p = argparse.ArgumentParser(description="Train YOLO model on a dataset.")
@@ -96,45 +97,16 @@ def main():
 
     # --- CLAHE augmentation via Albumentations (matches production doorway_config) ---
     # Production counter-server engages CLAHE only when mean brightness < 60.
-    # We replicate that here so the model trains on CLAHE-enhanced images only
-    # for the same low-light conditions it will see in production.
-    try:
-        import albumentations as A
-        import numpy as np
-
-        class BrightnessCLAHE(A.ImageOnlyTransform):
-            """Apply CLAHE only when mean brightness is below a threshold."""
-
-            def __init__(self, clip_limit=2.0, tile_grid_size=(8, 8),
-                         brightness_threshold=60, always_apply=False, p=1.0):
-                super().__init__(always_apply=always_apply, p=p)
-                self.clip_limit = clip_limit
-                self.tile_grid_size = tile_grid_size
-                self.brightness_threshold = brightness_threshold
-
-            def apply(self, img, **params):
-                gray = cv2.cvtColor(img, cv2.COLOR_RGB2GRAY)
-                if np.mean(gray) >= self.brightness_threshold:
-                    return img
-                lab = cv2.cvtColor(img, cv2.COLOR_RGB2LAB)
-                l, a, b = cv2.split(lab)
-                clahe = cv2.createCLAHE(
-                    clipLimit=self.clip_limit,
-                    tileGridSize=self.tile_grid_size,
-                )
-                l = clahe.apply(l)
-                return cv2.cvtColor(cv2.merge([l, a, b]), cv2.COLOR_LAB2RGB)
-
-            def get_transform_init_args_names(self):
-                return ("clip_limit", "tile_grid_size", "brightness_threshold")
-
+    # BrightnessCLAHE lives in utils/augmentations.py (not inside main()) so the
+    # transform stored in the checkpoint's train_args can be unpickled at load time.
+    if HAS_ALBUMENTATIONS:
         train_cfg["augmentations"] = [
             BrightnessCLAHE(clip_limit=2.0, tile_grid_size=(8, 8),
                             brightness_threshold=60, p=1.0),
         ]
         log.info("CLAHE augmentation enabled (brightness-conditional, threshold=60, "
                  "clip_limit=2.0, tile_grid_size=8x8)")
-    except ImportError:
+    else:
         log.warning("albumentations not installed — CLAHE augmentation will be skipped")
 
     # --- Log all training parameters ---
