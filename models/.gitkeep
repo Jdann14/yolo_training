@@ -1,2 +1,3 @@
-# This directory stores trained model weights named after git branches
-# Example: v1.0.0.pt, main.pt, feature-detection.pt
+# Local folder for trained weights. *.pt files here are git-ignored.
+# Download released weights from GitHub Releases, e.g.:
+#   gh release download v6.0.0 --repo Jdann14/yolo_training --pattern '*.pt' --dir models

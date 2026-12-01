@@ -1,0 +1,10 @@
+{
+  "split": "val",
+  "iou_threshold": 0.5,
+  "total_images": 439,
+  "total_gt": 1061,
+  "optimal_threshold": 0.31,
+  "optimal_precision": 0.8919,
+  "optimal_recall": 0.8322,
+  "optimal_f1": 0.861
+}

@@ -47,9 +47,7 @@ Thumbs.db
 # Logs
 *.log
 
-# ONNX exports (ignored by default)
-*.onnx
-
-# Model weights - ignore all .pt files EXCEPT those in models/ directory
+# Model weights: never committed. Published as GitHub Release assets instead.
 *.pt
-!models/*.pt
+*.onnx
+*.engine
